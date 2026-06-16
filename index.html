@@ -155,6 +155,10 @@
         let lastIframeLoadTime = 0; 
         // +++ END FIX +++
 
+        // +++ FIX: ตัวแปรสำหรับ fallback timer แสดงปุ่มสำเร็จ +++
+        let showSuccessBtnTimer = null;
+        // +++ END FIX +++
+
         // +++ NEW: Lock Screen Password +++
         const UNLOCK_CODE = "td2569";
         // +++ END NEW +++
@@ -370,6 +374,12 @@
             if (googleFormIframeEl.src !== 'about:blank') {
                 googleFormIframeEl.src = 'about:blank';
             }
+            // +++ FIX: ล้าง fallback timer เมื่อกลับหน้ารายการ +++
+            if (showSuccessBtnTimer) {
+                clearTimeout(showSuccessBtnTimer);
+                showSuccessBtnTimer = null;
+            }
+            // +++ END FIX +++
             currentActiveForm = null;
             isFormSubmitted = false;
             removeVisibilityChangeListener();
@@ -415,6 +425,19 @@
             // +++ 🔧 FIX 2: รีเซ็ตค่าเวลา +++
             lastIframeLoadTime = 0; 
             // +++ END FIX +++
+
+            // +++ FIX: ล้าง fallback timer เก่าก่อนทุกครั้ง แล้วเริ่มนับใหม่ +++
+            if (showSuccessBtnTimer) {
+                clearTimeout(showSuccessBtnTimer);
+                showSuccessBtnTimer = null;
+            }
+            // แสดงปุ่มสำเร็จหลัง 30 วินาที (fallback สำหรับกรณี iframe ไม่ trigger onload ครั้งที่ 2)
+            showSuccessBtnTimer = setTimeout(() => {
+                if (currentActiveForm && !isFormSubmitted) {
+                    formCompletedSuccessBtnEl.style.display = 'inline-block';
+                }
+            }, 30000);
+            // +++ END FIX +++
             
             googleFormIframeEl.src = targetFormUrl;
         }
@@ -446,6 +469,12 @@
                 // 4. ถ้าผ่านมา 2 วิ แล้ว = นี่คือการส่งฟอร์มจริง
                 isFormSubmitted = true;
                 iframeOverlay.style.display = 'block';
+                // +++ FIX: ล้าง fallback timer เพราะตรวจพบการส่งแบบฟอร์มแล้ว +++
+                if (showSuccessBtnTimer) {
+                    clearTimeout(showSuccessBtnTimer);
+                    showSuccessBtnTimer = null;
+                }
+                // +++ END FIX +++
                 logEventToSheet(`ส่งแบบสอบถามสำเร็จ (สันนิษฐาน): ${currentActiveForm.title}`);
             }
 
